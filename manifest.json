@@ -1,0 +1,10 @@
+{
+"id": "simple-merge",
+"name": "SimpleMerge",
+"version": "1.0.0",
+"minAppVersion": "1.0.0",
+"description": "Merges linked notes into a single document, keeping them perfectly synced and formatted.",
+"author": "mss051",
+"authorUrl": "https://github.com/mss051",
+"isDesktopOnly": false
+}

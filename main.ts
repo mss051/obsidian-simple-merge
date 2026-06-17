@@ -197,11 +197,14 @@ export default class SimpleMergePlugin extends Plugin {
             if (match) {
                 validNotes.push({ file: linkedFile, content: contentWithoutYaml });
                 noteMappings.set(linkedFile.basename, match[1].trim());
+            } else {
+                validNotes.push({ file: linkedFile, content: contentWithoutYaml });
+                noteMappings.set(linkedFile.basename, "");
             }
         }
 
         if (validNotes.length === 0) {
-            new Notice("None of the linked notes contain an H1 heading. Operation cancelled.");
+            new Notice("No valid linked notes found. Operation cancelled.");
             return;
         }
 
@@ -289,7 +292,7 @@ export default class SimpleMergePlugin extends Plugin {
     }
 
     private replaceInternalLinks(text: string, mappings: Map<string, string>): string {
-        const linkRegex = /\[\[([^\]]+)\]\]/g;
+        const linkRegex = /!?\[\[([^\]]+)\]\]/g;
         return text.replace(linkRegex, (match, innerContent) => {
             const parts = innerContent.split('|');
             const linkTarget = parts[0];
@@ -300,9 +303,14 @@ export default class SimpleMergePlugin extends Plugin {
             const linkBasename = pathWithoutAnchor.split('/').pop() || pathWithoutAnchor;
 
             if (mappings.has(linkBasename)) {
-                const targetHeading = originalAnchor ? originalAnchor : mappings.get(linkBasename);
-                const displayAlias = alias ? alias : linkBasename;
-                return `[[#${targetHeading}|${displayAlias}]]`;
+                const mappedHeading = mappings.get(linkBasename);
+                if (mappedHeading) {
+                    const targetHeading = originalAnchor ? originalAnchor : mappedHeading;
+                    const displayAlias = alias ? alias : linkBasename;
+                    return `[[#${targetHeading}|${displayAlias}]]`;
+                } else {
+                    return `[[${innerContent}]]`;
+                }
             }
             return match; 
         });

@@ -1,4 +1,4 @@
-import { App, Editor, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, TFolder } from 'obsidian';
+import { App, Editor, Hotkey, Modal, Notice, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, TFile, TFolder } from 'obsidian';
 
 interface SimpleMergeSettings {
     defaultDestinationFolder: string;
@@ -20,15 +20,39 @@ const DEFAULT_SETTINGS: SimpleMergeSettings = {
     enableAutoSync: false
 }
 
+// Command IDs used up to version 1.0.4, and the ones that replaced them.
+const RENAMED_COMMANDS: Record<string, string> = {
+    'simple-merge-active-file': 'merge-active-file',
+    'simple-merge-selected-links': 'merge-selected-links',
+    'simple-merge-sync': 'sync'
+};
+
+// The part of Obsidian's hotkey manager used to keep custom hotkeys. It is not in the public API, so every method may be missing.
+interface HotkeyManager {
+    getHotkeys?(id: string): Hotkey[] | undefined;
+    setHotkeys?(id: string, hotkeys: Hotkey[]): void;
+    removeHotkeys?(id: string): void;
+    save?(): Promise<void>;
+}
+
+// The folders of the vault, as the options of a dropdown.
+function folderOptions(app: App): Record<string, string> {
+    const options: Record<string, string> = { '/': '/ (Root)' };
+    for (const file of app.vault.getAllLoadedFiles()) {
+        if (file instanceof TFolder && file.path !== '/') options[file.path] = file.path;
+    }
+    return options;
+}
+
 export default class SimpleMergePlugin extends Plugin {
-    settings!: SimpleMergeSettings;
+    declare settings: SimpleMergeSettings;
 
     async onload() {
         await this.loadSettings();
 
         // 1. Command: Complete Merge from active file
         this.addCommand({
-            id: 'simple-merge-active-file',
+            id: 'merge-active-file',
             name: 'Merge linked notes from this file (Index)',
             checkCallback: (checking: boolean) => {
                 const activeFile = this.app.workspace.getActiveFile();
@@ -44,7 +68,7 @@ export default class SimpleMergePlugin extends Plugin {
 
         // 2. Command: Merge from text selection
         this.addCommand({
-            id: 'simple-merge-selected-links',
+            id: 'merge-selected-links',
             name: 'Merge only linked notes in selection',
             editorCheckCallback: (checking: boolean, editor: Editor) => {
                 const selection = editor.getSelection();
@@ -66,7 +90,7 @@ export default class SimpleMergePlugin extends Plugin {
 
         // 3. Command: Live Update (Sync Mode)
         this.addCommand({
-            id: 'simple-merge-sync',
+            id: 'sync',
             name: 'Update this merged file (Sync Mode)',
             checkCallback: (checking: boolean) => {
                 const activeFile = this.app.workspace.getActiveFile();
@@ -100,6 +124,30 @@ export default class SimpleMergePlugin extends Plugin {
         );
 
         this.addSettingTab(new SimpleMergeSettingTab(this.app, this));
+
+        this.app.workspace.onLayoutReady(() => {
+            this.keepCustomHotkeys().catch((error) => console.error('SimpleMerge: could not move the custom hotkeys', error));
+        });
+    }
+
+    /**
+     * Moves the hotkeys the user chose for the old command IDs to the new ones
+     */
+    private async keepCustomHotkeys() {
+        const manager = (this.app as App & { hotkeyManager?: HotkeyManager }).hotkeyManager;
+        if (!manager?.getHotkeys || !manager.setHotkeys || !manager.removeHotkeys || !manager.save) return;
+
+        let changed = false;
+        for (const [oldId, newId] of Object.entries(RENAMED_COMMANDS)) {
+            const oldCommand = `${this.manifest.id}:${oldId}`;
+            const newCommand = `${this.manifest.id}:${newId}`;
+            const hotkeys = manager.getHotkeys(oldCommand);
+            if (!hotkeys) continue;
+            if (!manager.getHotkeys(newCommand)) manager.setHotkeys(newCommand, hotkeys);
+            manager.removeHotkeys(oldCommand);
+            changed = true;
+        }
+        if (changed) await manager.save();
     }
 
     async loadSettings() {
@@ -346,16 +394,10 @@ class MergeModal extends Modal {
                     this.fileName = value;
                 }));
 
-        const folders = this.app.vault.getAllLoadedFiles().filter(f => f instanceof TFolder);
-        const folderOptions: Record<string, string> = { '/': '/ (Root)' };
-        folders.forEach(folder => {
-            if (folder.path !== '/') folderOptions[folder.path] = folder.path;
-        });
-
         new Setting(contentEl)
             .setName("Destination folder")
             .addDropdown(dropdown => {
-                dropdown.addOptions(folderOptions);
+                dropdown.addOptions(folderOptions(this.app));
                 dropdown.setValue(this.selectedFolder);
                 dropdown.onChange(value => {
                     this.selectedFolder = value;
@@ -386,20 +428,78 @@ class SimpleMergeSettingTab extends PluginSettingTab {
         this.plugin = plugin;
     }
 
+    // Obsidian 1.13 and later: the settings are described here, so that they also appear in the settings search.
+    getSettingDefinitions(): SettingDefinitionItem[] {
+        return [
+            {
+                name: 'Default destination folder',
+                control: { type: 'dropdown', key: 'defaultDestinationFolder', options: folderOptions(this.app) }
+            },
+            {
+                name: 'File name prefix',
+                desc: 'Text automatically added before the chosen file name',
+                control: { type: 'text', key: 'fileNamePrefix', placeholder: 'Merged_' }
+            },
+            {
+                type: 'group',
+                heading: 'Formatting and Separators',
+                items: [
+                    {
+                        name: 'Separator Type',
+                        desc: 'What to insert between merged notes',
+                        control: {
+                            type: 'dropdown',
+                            key: 'separatorType',
+                            options: {
+                                space: 'Empty spaces',
+                                hr: 'Horizontal rule (---)',
+                                pagebreak: 'Page break (PDF)',
+                                custom: 'Custom HTML/Markdown'
+                            }
+                        }
+                    },
+                    {
+                        name: 'Separator Amount',
+                        desc: 'How many separator elements to insert (e.g. 2 empty lines, 1 horizontal rule, etc.)',
+                        control: { type: 'number', key: 'separatorAmount', min: 1, step: 1 }
+                    },
+                    {
+                        name: 'Custom Separator',
+                        desc: 'Type the text or HTML code to use as a divider',
+                        visible: () => this.plugin.settings.separatorType === 'custom',
+                        control: { type: 'text', key: 'customSeparator' }
+                    }
+                ]
+            },
+            {
+                type: 'group',
+                heading: 'Advanced Features',
+                items: [
+                    {
+                        name: 'Synchronization Mode (Sync Mode)',
+                        desc: 'Saves metadata in the merged file. Allows updating it automatically in the future by pressing the dedicated command, without having to export from scratch.',
+                        control: { type: 'toggle', key: 'enableSyncMode' }
+                    },
+                    {
+                        name: 'Auto-Update on Open',
+                        desc: 'If enabled, the merged file will silently update itself every time you click to open or view it.',
+                        visible: () => this.plugin.settings.enableSyncMode,
+                        control: { type: 'toggle', key: 'enableAutoSync' }
+                    }
+                ]
+            }
+        ];
+    }
+
+    // Older versions of Obsidian.
     display(): void {
         const { containerEl } = this;
         containerEl.empty();
 
-        const folders = this.app.vault.getAllLoadedFiles().filter(f => f instanceof TFolder);
-        const folderOptions: Record<string, string> = { '/': '/ (Root)' };
-        folders.forEach(folder => {
-            if (folder.path !== '/') folderOptions[folder.path] = folder.path;
-        });
-
         new Setting(containerEl)
             .setName('Default destination folder')
             .addDropdown(dropdown => {
-                dropdown.addOptions(folderOptions);
+                dropdown.addOptions(folderOptions(this.app));
                 dropdown.setValue(this.plugin.settings.defaultDestinationFolder);
                 dropdown.onChange(async (value) => {
                     this.plugin.settings.defaultDestinationFolder = value;

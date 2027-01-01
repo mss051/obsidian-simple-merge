@@ -1,6 +1,6 @@
 {
   "name": "simple-merge",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Merges linked notes into a single document, keeping them perfectly synced and formatted.",
   "scripts": {
     "build": "tsc"
@@ -9,7 +9,7 @@
   "author": "Massimo Sabba",
   "license": "MIT",
   "devDependencies": {
-    "obsidian": "^1.12.3",
+    "obsidian": "^1.16.0",
     "typescript": "^6.0.3"
   },
   "private": true,

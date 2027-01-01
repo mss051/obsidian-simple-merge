@@ -8,13 +8,13 @@ SimpleMerge is a powerful, smart, and lightweight plugin that takes an "Index" n
 
 ## ✨ Why you will love SimpleMerge (Key Features)
 
-- 🔗 **Smart Internal Routing:** When SimpleMerge combines your files, it automatically transforms your `[[Note]]` links into internal anchor links `[[#Note]]`. Your Index note instantly becomes a fully functional Table of Contents!
+- 🔗 **Smart Internal Routing:** When SimpleMerge combines your files, it automatically transforms your `[[Note]]` links into internal anchor links `[[#Note]]`. Your Index note instantly becomes a fully functional Table of Contents! (Links to notes that have no `H1` title stay normal links.)
     
 - 🧹 **YAML/Properties Cleanup:** It automatically strips the frontmatter/YAML from your child notes before merging them, ensuring your final document's formatting doesn't break. It only keeps the YAML of your main Index note at the very top!
     
 - 🎯 **Partial Merging:** Don't want to merge the whole file? Just highlight a block of text containing links, run the "Merge Selection" command, and it will compile _only_ those specific notes.
     
-- 🏷️ **Auto-Heading Injection:** If one of your child notes doesn't start with an `H1` (`# Title`), the plugin intelligently injects the file's name as a heading so your document's structure remains perfect.
+- 🏷️ **Automatic Title:** If your Index note doesn't start with an `H1` (`# Title`), the plugin adds one to the merged document. Your other notes are merged exactly as you wrote them.
     
 - ✂️ **Custom Separators:** You have total control over what goes between your merged notes! Choose from empty spaces, horizontal rules (`---`), PDF page breaks, or type your own custom Markdown/HTML divider!
     

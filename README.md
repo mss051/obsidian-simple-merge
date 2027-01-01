@@ -14,7 +14,7 @@ SimpleMerge is a powerful, smart, and lightweight plugin that takes an "Index" n
     
 - 🎯 **Partial Merging:** Don't want to merge the whole file? Just highlight a block of text containing links, run the "Merge Selection" command, and it will compile _only_ those specific notes.
     
-- 🏷️ **Automatic Title:** If your Index note doesn't start with an `H1` (`# Title`), the plugin adds one to the merged document. Your other notes are merged exactly as you wrote them.
+- 🏷️ **Automatic Title:** If your Index note doesn't start with an `H1` (`# Title`), the plugin adds one to the merged document. No title is added to your other notes.
     
 - ✂️ **Custom Separators:** You have total control over what goes between your merged notes! Choose from empty spaces, horizontal rules (`---`), PDF page breaks, or type your own custom Markdown/HTML divider!
     

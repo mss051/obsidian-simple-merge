@@ -1,0 +1,28 @@
+# Checks that main.js builds.
+name: Build
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Build main.js
+        run: |
+          npm ci
+          npm run build
+          node --check main.js
+          sha256sum main.js

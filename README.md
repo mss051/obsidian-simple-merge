@@ -79,18 +79,30 @@ Want a horizontal line or a PDF page break between chapters?
 
 ## 📦 Installation
 
-**Official Community Plugins (Coming Soon!)** Once approved, you will be able to find SimpleMerge directly in the Obsidian Community Plugins list!
+**From Obsidian (recommended)**
+
+Go to **Settings > Community plugins > Browse**, search for **SimpleMerge**, then install and enable it. You can also open its [page in the plugin directory](https://community.obsidian.md/plugins/simple-merge).
 
 **Manual Installation**
 
-1. Download the latest release from the GitHub Releases page.
-    
-2. Extract the `simple-merge` folder.
-    
-3. Place it in your vault's `.obsidian/plugins/` folder.
-    
-4. Reload Obsidian and enable **SimpleMerge** in your Community Plugins settings!
-    
+1. Download `main.js` and `manifest.json` from the [latest release](https://github.com/mss051/obsidian-simple-merge/releases/latest).
+2. Put them in the folder `.obsidian/plugins/simple-merge/` of your vault.
+3. Reload Obsidian and enable **SimpleMerge** in the Community plugins settings.
+
+## 🔒 Privacy
+
+SimpleMerge works offline. It reads the notes you merge and writes only the merged file. It also lists the folders of your vault, so that you can choose where to save it.
+
+## 🛠️ Building
+
+The source is [main.ts](main.ts). `npm run build` compiles it to the `main.js` that Obsidian installs:
+
+```
+npm ci
+npm run build
+```
+
+Releases are built and attested by GitHub Actions. To check a downloaded file: `gh attestation verify main.js --repo mss051/obsidian-simple-merge`.
 
 ## ☕ Support
 

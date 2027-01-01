@@ -20,3 +20,6 @@ Configurazione locale dell'editor (se la cartella è un vault o contiene configu
 
 .obsidian/
 .vscode/
+
+# Built by `npm run build`; releases contain it.
+/main.js

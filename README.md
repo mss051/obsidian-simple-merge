@@ -92,4 +92,8 @@ Want a horizontal line or a PDF page break between chapters?
 4. Reload Obsidian and enable **SimpleMerge** in your Community Plugins settings!
     
 
+## ☕ Support
+
+SimpleMerge is free and open source. If you find it useful, you can [buy me a coffee on PayPal](https://paypal.me/massimosabba).
+
 _Built with ❤️ for the Obsidian Community._

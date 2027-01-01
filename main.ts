@@ -493,6 +493,10 @@ class SimpleMergeSettingTab extends PluginSettingTab {
 
     // Older versions of Obsidian.
     display(): void {
+        this.renderSettings();
+    }
+
+    private renderSettings(): void {
         const { containerEl } = this;
         containerEl.empty();
 
@@ -532,7 +536,7 @@ class SimpleMergeSettingTab extends PluginSettingTab {
                 dropdown.onChange(async (value) => {
                     this.plugin.settings.separatorType = value as SimpleMergeSettings['separatorType'];
                     await this.plugin.saveSettings();
-                    this.display();
+                    this.renderSettings();
                 });
             });
 
@@ -571,7 +575,7 @@ class SimpleMergeSettingTab extends PluginSettingTab {
                 .onChange(async (value) => {
                     this.plugin.settings.enableSyncMode = value;
                     await this.plugin.saveSettings();
-                    this.display();
+                    this.renderSettings();
                 }));
 
         if (this.plugin.settings.enableSyncMode) {

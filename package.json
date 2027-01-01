@@ -1,6 +1,6 @@
 {
   "name": "simple-merge",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Merges linked notes into a single document, keeping them perfectly synced and formatted.",
   "scripts": {
     "build": "tsc"

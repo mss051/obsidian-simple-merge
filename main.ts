@@ -74,9 +74,9 @@ export default class SimpleMergePlugin extends Plugin {
                     const cache = this.app.metadataCache.getFileCache(activeFile);
                     if (cache?.frontmatter && cache.frontmatter['simple-merge-source']) {
                         if (!checking) {
-                            const source = cache.frontmatter['simple-merge-source'];
-                            const selection = cache.frontmatter['simple-merge-selection'];
-                            this.runSync(activeFile, source, false, selection);
+                            const source = cache.frontmatter['simple-merge-source'] as string;
+                            const selection = cache.frontmatter['simple-merge-selection'] as string | undefined;
+                            void this.runSync(activeFile, source, false, selection);
                         }
                         return true;
                     }
@@ -91,9 +91,9 @@ export default class SimpleMergePlugin extends Plugin {
                 if (file && this.settings.enableSyncMode && this.settings.enableAutoSync) {
                     const cache = this.app.metadataCache.getFileCache(file);
                     if (cache?.frontmatter && cache.frontmatter['simple-merge-source']) {
-                        const source = cache.frontmatter['simple-merge-source'];
-                        const selection = cache.frontmatter['simple-merge-selection'];
-                        this.runSync(file, source, true, selection);
+                        const source = cache.frontmatter['simple-merge-source'] as string;
+                        const selection = cache.frontmatter['simple-merge-selection'] as string | undefined;
+                        void this.runSync(file, source, true, selection);
                     }
                 }
             })
@@ -103,7 +103,7 @@ export default class SimpleMergePlugin extends Plugin {
     }
 
     async loadSettings() {
-        this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+        this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData() as Partial<SimpleMergeSettings> | null);
     }
 
     async saveSettings() {
@@ -293,7 +293,7 @@ export default class SimpleMergePlugin extends Plugin {
 
     private replaceInternalLinks(text: string, mappings: Map<string, string>): string {
         const linkRegex = /!?\[\[([^\]]+)\]\]/g;
-        return text.replace(linkRegex, (match, innerContent) => {
+        return text.replace(linkRegex, (match: string, innerContent: string) => {
             const parts = innerContent.split('|');
             const linkTarget = parts[0];
             const alias = parts.length > 1 ? parts.slice(1).join('|') : null;
@@ -346,7 +346,7 @@ class MergeModal extends Modal {
                     this.fileName = value;
                 }));
 
-        const folders = this.app.vault.getAllLoadedFiles().filter(f => f instanceof TFolder) as TFolder[];
+        const folders = this.app.vault.getAllLoadedFiles().filter(f => f instanceof TFolder);
         const folderOptions: Record<string, string> = { '/': '/ (Root)' };
         folders.forEach(folder => {
             if (folder.path !== '/') folderOptions[folder.path] = folder.path;
@@ -368,7 +368,7 @@ class MergeModal extends Modal {
                 .setCta()
                 .onClick(() => {
                     const finalName = this.fileName.trim() !== "" ? this.fileName.trim() : this.defaultFileName;
-                    this.plugin.executeMerge(finalName, this.selectedFolder, this.selectionText);
+                    void this.plugin.executeMerge(finalName, this.selectedFolder, this.selectionText);
                     this.close();
                 }));
     }
@@ -389,9 +389,8 @@ class SimpleMergeSettingTab extends PluginSettingTab {
     display(): void {
         const { containerEl } = this;
         containerEl.empty();
-        containerEl.createEl('h2', { text: 'SimpleMerge Settings' });
 
-        const folders = this.app.vault.getAllLoadedFiles().filter(f => f instanceof TFolder) as TFolder[];
+        const folders = this.app.vault.getAllLoadedFiles().filter(f => f instanceof TFolder);
         const folderOptions: Record<string, string> = { '/': '/ (Root)' };
         folders.forEach(folder => {
             if (folder.path !== '/') folderOptions[folder.path] = folder.path;
@@ -419,7 +418,7 @@ class SimpleMergeSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        containerEl.createEl('h3', { text: 'Formatting and Separators' });
+        new Setting(containerEl).setName('Formatting and Separators').setHeading();
 
         new Setting(containerEl)
             .setName('Separator Type')
@@ -430,8 +429,8 @@ class SimpleMergeSettingTab extends PluginSettingTab {
                 dropdown.addOption('pagebreak', 'Page break (PDF)');
                 dropdown.addOption('custom', 'Custom HTML/Markdown');
                 dropdown.setValue(this.plugin.settings.separatorType);
-                dropdown.onChange(async (value: any) => {
-                    this.plugin.settings.separatorType = value;
+                dropdown.onChange(async (value) => {
+                    this.plugin.settings.separatorType = value as SimpleMergeSettings['separatorType'];
                     await this.plugin.saveSettings();
                     this.display();
                 });
@@ -462,7 +461,7 @@ class SimpleMergeSettingTab extends PluginSettingTab {
                     }));
         }
 
-        containerEl.createEl('h3', { text: 'Advanced Features' });
+        new Setting(containerEl).setName('Advanced Features').setHeading();
 
         new Setting(containerEl)
             .setName('Synchronization Mode (Sync Mode)')
